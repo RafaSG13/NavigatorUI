@@ -95,10 +95,10 @@ flowchart TD
 ```
 
 - **Back button:** `RouteHostingController` sets `navigationItem.backAction`. When the guard allows, it calls `navigator.pop(force: true)` (the guard has just been consulted); otherwise it emits `.popBlocked`.
-- **Swipe-back:** `StackController` is the delegate of `interactivePopGestureRecognizer`; `gestureRecognizerShouldBegin` returns `false` and emits `.popBlocked` when the top screen refuses.
+- **Swipe-back:** `StackController` is the delegate of `interactivePopGestureRecognizer`. `gestureRecognizer(_:shouldReceive:)` records the touch that starts a swipe, and `swipeAllowed()` asks the top screen's guard once per touch and caches the answer; `gestureRecognizerShouldBegin` returns `false` and emits `.popBlocked` when it refuses. On iOS 26+ the full-width `interactiveContentPopGestureRecognizer` keeps UIKit's delegate; `contentPopChanged` (a target action) cancels it at `.began` when `swipeAllowed()` refuses, reusing the edge recognizer's answer for the same touch. Custom animators are skipped while either recognizer is active.
 - **Programmatic:** `popNow` consults every screen it would remove, top first, unless `force` is set.
 
-`.popGuard` publishes its closure through a `PreferenceKey`; the hosting controller keeps the latest value. Guards can run more than once per user attempt (an open item in [ROADMAP.md](ROADMAP.md)). `setStack` and `.replaceStack` deep links never consult guards.
+`.popGuard` publishes its closure through a `PreferenceKey`; the hosting controller keeps the latest value. Each screen's guard runs at most once per attempt: the back button asks once and then pops with `force: true`, a swipe shares one answer per touch, and `popNow` asks the screens it would remove top first and stops at the first refusal. `setStack` and `.replaceStack` deep links never consult guards.
 
 ## Modals and dismissal
 
@@ -137,8 +137,11 @@ flowchart LR
 
 `RouteHostingController.install` builds each screen as: the user's decorator output (`decorateScreens`), then `.environment(\.navigator, …)`, then `onPreferenceChange(PopGuardKey.self)`. The navigator is set *outside* the decorator, so a decorator cannot override it. Screens are built once, when pushed or presented. Views rendered outside a `NavigationRoot` read the inert default navigator, which drops and logs every call.
 
+Environment set above `NavigationRoot` reaches the hosted screens: the Example's Lab screen reads a value set only above the root, asserted by `testEnvironmentAboveNavigationRootReachesScreens` (iOS 27 simulator; earlier iOS versions not checked). `decorateScreens` is the per-screen alternative that does not depend on that inheritance.
+
 ## Testing architecture
 
 - `Tests/NavigatorUITests/Harness.swift` builds a real navigation tree in a real window. When hosted by the Example app it attaches to the app's `UIWindowScene`; a scene-less window in an app with scenes does not drive SwiftUI updates, so preferences such as `popGuard` would never arrive.
 - A bare package test process has no window scene, and UIKit `present` never completes there. Tests that present, dismiss or animate are marked `.requiresScene` and run only through the Example app scheme.
-- `Example/NavigatorUIExampleUITests` covers what unit tests cannot: real back-button and swipe-back guarding, sheets and covers, the fade transition, `setStack` and deep links.
+- `Example/NavigatorUIExampleUITests` covers what unit tests cannot: real back-button and swipe-back guarding, sheets and covers (including sheet swipe-dismiss with `onDismiss`, dismiss-disabled sheets with `onDismissAttempt`, cross-dissolve and flip covers), environment set above the root, the fade transition, `setStack` and deep links. The Example's Lab screen exists for these tests.
+- The iOS 26+ full-width swipe-back has no UI test: an XCUITest drag from mid-screen did not trigger it on the iOS 27 simulator.

@@ -17,12 +17,20 @@ This project has no tagged releases yet.
 - `NavigationTransition` with a built-in `.fade`.
 - `NavigationEvent` and `Navigator.eventHandler`.
 - Example app and UI tests.
+- GitHub Actions CI running the package scheme and the Example app scheme (hosted unit tests and UI tests).
+- UI tests for sheet swipe-dismiss with `onDismiss`, dismiss-disabled sheets with `onDismissAttempt`, cross-dissolve and flip covers, and environment set above `NavigationRoot`.
 - Documentation: README, diagrams, `docs/ARCHITECTURE.md`, `CONTRIBUTING.md` and `SECURITY.md`.
 
 ### Changed
 
 - Rewritten on `UINavigationController`; `NavigationStack` is no longer used.
 - `ROADMAP.md` moved to `docs/ROADMAP.md`.
+- A pop guard runs at most once per screen per attempt.
+- Documentation: environment set above `NavigationRoot` reaches screens (UI-tested); `decorateScreens` is optional for environment injection.
+
+### Fixed
+
+- Full-width swipe-back (iOS 26+) now consults pop guards and skips custom animators (no UI test yet).
 
 ### Removed
 

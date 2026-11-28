@@ -7,6 +7,11 @@ final class StackController: UINavigationController {
     let navigator: Navigator
     var onDismissAttempt: (@MainActor () -> Void)?
 
+    /// One swipe is one touch sequence. The edge and full-width pop recognizers both see it, and
+    /// they share one guard answer so a screen's guard runs once per swipe.
+    private weak var swipeTouch: UITouch?
+    private var swipeDecision: Bool?
+
     init(navigator: Navigator) {
         self.navigator = navigator
         super.init(nibName: nil, bundle: nil)
@@ -25,6 +30,50 @@ final class StackController: UINavigationController {
     override func viewDidLoad() {
         super.viewDidLoad()
         interactivePopGestureRecognizer?.delegate = self
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            // Its delegate stays UIKit's: UIKit uses it to coordinate the swipe with scroll views.
+            interactiveContentPopGestureRecognizer?.addTarget(self, action: #selector(contentPopChanged(_:)))
+        }
+        #endif
+    }
+
+    /// Asks the top screen's guard whether a swipe-back may pop it. Within one touch sequence the
+    /// first answer is reused, so the guard (and its `.popBlocked` event) runs once per swipe.
+    func swipeAllowed() -> Bool {
+        if let swipeDecision, swipeTouch != nil { return swipeDecision }
+        let allowed = (topViewController as? RouteHostingController)?.allowsPop() ?? true
+        if !allowed { navigator.context.emit(.popBlocked) }
+        if swipeTouch != nil { swipeDecision = allowed }
+        return allowed
+    }
+
+    private func isPopRecognizer(_ recognizer: UIGestureRecognizer) -> Bool {
+        if recognizer === interactivePopGestureRecognizer { return true }
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            return recognizer === interactiveContentPopGestureRecognizer
+        }
+        #endif
+        return false
+    }
+
+    private var isInteractivePopInProgress: Bool {
+        var recognizers = [interactivePopGestureRecognizer]
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            recognizers.append(interactiveContentPopGestureRecognizer)
+        }
+        #endif
+        return recognizers.contains { $0?.state == .began || $0?.state == .changed }
+    }
+
+    /// The full-width swipe (iOS 26+) is refused by cancelling it once it begins.
+    @objc private func contentPopChanged(_ recognizer: UIGestureRecognizer) {
+        guard recognizer.state == .began, !swipeAllowed() else { return }
+        // Disabling cancels the gesture, so UIKit cancels the interactive pop.
+        recognizer.isEnabled = false
+        recognizer.isEnabled = true
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -111,7 +160,7 @@ extension StackController: UINavigationControllerDelegate {
         from fromVC: UIViewController,
         to toVC: UIViewController
     ) -> (any UIViewControllerAnimatedTransitioning)? {
-        if let state = interactivePopGestureRecognizer?.state, state == .began || state == .changed {
+        if isInteractivePopInProgress {
             return nil
         }
         let screen = operation == .push ? toVC : fromVC
@@ -120,12 +169,18 @@ extension StackController: UINavigationControllerDelegate {
 }
 
 extension StackController: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if isPopRecognizer(gestureRecognizer), touch !== swipeTouch {
+            swipeTouch = touch
+            swipeDecision = nil
+        }
+        return true
+    }
+
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard gestureRecognizer === interactivePopGestureRecognizer else { return true }
+        guard isPopRecognizer(gestureRecognizer) else { return true }
         guard viewControllers.count > 1 else { return false }
-        let allowed = (topViewController as? RouteHostingController)?.allowsPop() ?? true
-        if !allowed { navigator.context.emit(.popBlocked) }
-        return allowed
+        return swipeAllowed()
     }
 }
 

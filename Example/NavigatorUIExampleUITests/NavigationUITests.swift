@@ -33,6 +33,17 @@ final class NavigationUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end)
     }
 
+    private func swipeDownSheet(_ title: String) {
+        let start = app.navigationBars[title].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+        start.press(forDuration: 0.05, thenDragTo: end)
+    }
+
+    private func openLab() {
+        tap("Lab (dismissal, covers, environment)")
+        expectBar("Lab")
+    }
+
     func testPushAndBackButton() {
         tap("Profile 42")
         expectBar("Profile")
@@ -133,5 +144,43 @@ final class NavigationUITests: XCTestCase {
 
         tap("Close sheet")
         expectBar("Profile")
+    }
+
+    func testSwipeDownSheetCallsOnDismissOnce() {
+        openLab()
+        XCTAssertTrue(app.staticTexts["onDismiss calls: 0"].exists)
+        tap("Filters (sheet, reports onDismiss)")
+        expectBar("Filters")
+
+        swipeDownSheet("Filters")
+        expectBar("Lab")
+        XCTAssertTrue(app.staticTexts["onDismiss calls: 1"].waitForExistence(timeout: 5))
+    }
+
+    func testDismissDisabledSheetReportsAttemptAndStays() {
+        openLab()
+        tap("Filters (sheet, swipe-down blocked)")
+        expectBar("Filters")
+
+        swipeDownSheet("Filters")
+        XCTAssertTrue(app.staticTexts["Dismiss attempts: 1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Filters"].exists)
+        tap("Done")
+        expectBar("Lab")
+    }
+
+    func testCrossDissolveAndFlipCovers() {
+        openLab()
+        for label in ["Onboarding (cross-dissolve cover)", "Onboarding (flip cover)"] {
+            tap(label)
+            XCTAssertTrue(app.staticTexts["Welcome"].waitForExistence(timeout: 5), "\(label) must show")
+            tap("Close")
+            expectBar("Lab")
+        }
+    }
+
+    func testEnvironmentAboveNavigationRootReachesScreens() {
+        openLab()
+        XCTAssertTrue(app.staticTexts["Environment above root: inherited"].waitForExistence(timeout: 5))
     }
 }

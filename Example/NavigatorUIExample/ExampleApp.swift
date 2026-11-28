@@ -1,10 +1,16 @@
 import NavigatorUI
 import SwiftUI
 
-/// Collects navigation events so the home screen can show them.
+/// Collects navigation events and modal callbacks so screens can show them.
 @MainActor
 final class EventLog: ObservableObject {
     @Published private(set) var lines: [String] = []
+    @Published private(set) var onDismissCalls = 0
+    @Published private(set) var dismissAttempts = 0
+
+    func recordOnDismiss() { onDismissCalls += 1 }
+
+    func recordDismissAttempt() { dismissAttempts += 1 }
 
     func record(_ event: NavigationEvent) {
         let line: String
@@ -17,6 +23,18 @@ final class EventLog: ObservableObject {
         case .failure(let message): line = "FAILURE \(message)"
         }
         lines = Array((lines + [line]).suffix(6))
+    }
+}
+
+/// Set only above `NavigationRoot`; the Lab screen shows whether SwiftUI environment reaches UIKit-hosted screens.
+private struct OutsideProbeKey: EnvironmentKey {
+    static let defaultValue = "not inherited"
+}
+
+extension EnvironmentValues {
+    var outsideProbe: String {
+        get { self[OutsideProbeKey.self] }
+        set { self[OutsideProbeKey.self] = newValue }
     }
 }
 
@@ -33,8 +51,10 @@ struct ExampleApp: App {
                 deepLinks: AppNavigation.deepLinks,
                 root: AppRoute.home
             )
-            // UIKit hosting does not inherit environment objects from above, so inject them here.
+            // Injected per screen, so it does not depend on environment inheritance through UIKit hosting.
             .decorateScreens { $0.environmentObject(log) }
+            // Deliberately not in decorateScreens: the Lab screen shows that it still arrives.
+            .environment(\.outsideProbe, "inherited")
             .onAppear { navigator.eventHandler = { log.record($0) } }
         }
     }

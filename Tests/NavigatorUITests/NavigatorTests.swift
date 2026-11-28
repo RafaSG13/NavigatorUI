@@ -155,6 +155,54 @@ struct PopGuardTests {
         await harness.settle()
         #expect(harness.navigator.depth == 1)
     }
+
+    @Test func guardRunsOncePerAttempt() async {
+        let harness = await guardedHarness(allows: false)
+        let controller = harness.controller
+        let swipe = controller.interactivePopGestureRecognizer!
+        harness.guardSwitch.calls = 0
+
+        let touch = UITouch()
+        withExtendedLifetime(touch) {
+            _ = controller.gestureRecognizer(swipe, shouldReceive: touch)
+            #expect(controller.gestureRecognizerShouldBegin(swipe) == false)
+            // Stands in for the full-width recognizer asking during the same touch.
+            #expect(controller.swipeAllowed() == false)
+            #expect(harness.guardSwitch.calls == 1)
+            #expect(harness.blockedPops == 1)
+        }
+
+        harness.guardSwitch.allowsPop = true
+        let next = UITouch()
+        withExtendedLifetime(next) {
+            _ = controller.gestureRecognizer(swipe, shouldReceive: next)
+            #expect(controller.gestureRecognizerShouldBegin(swipe) == true)
+            #expect(harness.guardSwitch.calls == 2)
+        }
+
+        harness.guardSwitch.allowsPop = false
+        controller.hosts.last?.navigationItem.backAction?.performWithSender(nil, target: nil)
+        #expect(harness.guardSwitch.calls == 3)
+        harness.navigator.pop(animated: false)
+        #expect(harness.guardSwitch.calls == 4)
+        #expect(harness.navigator.depth == 2)
+    }
+
+    @Test func multiPopStopsAtFirstRefusal() async {
+        let harness = await guardedHarness(allows: false)
+        harness.navigator.push(GuardedRoute.screen, animated: false)
+        await harness.wait {
+            harness.controller.hosts.count == 3
+                && harness.controller.hosts.dropFirst().allSatisfy { $0.allowsPop() == false }
+        }
+        harness.guardSwitch.calls = 0
+
+        harness.navigator.popToRoot(animated: false)
+
+        #expect(harness.guardSwitch.calls == 1)
+        #expect(harness.navigator.depth == 3)
+        #expect(harness.blockedPops == 1)
+    }
 }
 
 @MainActor
