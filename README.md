@@ -69,7 +69,7 @@ Swift Package Manager:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/RafaSG13/NavigatorUI.git", branch: "main")
+    .package(url: "https://github.com/RafaSG13/NavigatorUI.git", from: "0.1.0")
 ],
 targets: [
     .target(
@@ -79,9 +79,7 @@ targets: [
 ]
 ```
 
-In Xcode: **File ▸ Add Package Dependencies…**, paste `https://github.com/RafaSG13/NavigatorUI.git` and choose the rule **Branch: main**.
-
-No version tags exist yet; pinning to a version is on the [roadmap](docs/ROADMAP.md).
+In Xcode: **File ▸ Add Package Dependencies…**, paste `https://github.com/RafaSG13/NavigatorUI.git` and choose the rule **Up to Next Major Version** from `0.1.0`.
 
 ### Requirements
 

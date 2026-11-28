@@ -23,7 +23,7 @@ Ordered by how likely they are to bite a real app.
 | 13 | Layout | `NavigationRoot` uses `.ignoresSafeArea()` and relies on the nav controller for insets. Only checked on an iPhone simulator, no iPad, landscape or Dynamic Type pass. | Partially seen |
 | 14 | `StackController` back handling | The system back button is intercepted through `navigationItem.backAction`. Long-press back-menu behavior and title display were not inspected. | Unverified |
 | 15 | Platforms | iOS only. No `#if canImport(UIKit)` guards; `swift build` on macOS fails. Mac Catalyst and visionOS untested. | Known |
-| 16 | Process | CI on GitHub Actions (`macos-26`): package and Example schemes. Simulator UI tests on hosted runners may flake. | Known |
+| 16 | Process | CI on GitHub Actions (`macos-26`): package and Example schemes. Simulator UI tests on hosted runners may flake. Tagged `0.1.0`. | Known |
 
 ## Roadmap
 

@@ -2,9 +2,9 @@
 
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-This project has no tagged releases yet.
-
 ## [Unreleased]
+
+## [0.1.0] - 2026-11-28
 
 ### Added
 
@@ -35,3 +35,6 @@ This project has no tagged releases yet.
 ### Removed
 
 - The non-functional `TabDestination` stub.
+
+[Unreleased]: https://github.com/RafaSG13/NavigatorUI/compare/0.1.0...HEAD
+[0.1.0]: https://github.com/RafaSG13/NavigatorUI/releases/tag/0.1.0

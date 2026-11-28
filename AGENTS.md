@@ -88,4 +88,4 @@ swiftlint lint --quiet Sources Tests Example
 - `setStack` and `.replaceStack` deep links bypass pop guards on purpose.
 - `NavigationTransition` animators are skipped for interactive swipe-back so the gesture keeps working.
 - Tabs, `NavigationSplitView`, popovers, alerts as routes, results returned from modals and state restoration are not implemented.
-- The repo has no CI and no version tags (README installs from `branch: "main"`).
+- CI: `.github/workflows/ci.yml`. Releases are SemVer tags without `v`; first tag `0.1.0`.

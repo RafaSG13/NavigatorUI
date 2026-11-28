@@ -52,4 +52,4 @@ A short imperative subject, with a body that explains the why. Add user-visible 
 
 ## Releases
 
-Nothing is tagged yet. Tagging `0.1.0` is tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
+Tags are SemVer without a `v` prefix. To release: move **Unreleased** into a `## [X.Y.Z] - date` section, update the compare links, commit, `git tag -a X.Y.Z -m "X.Y.Z"`, push the tag.
