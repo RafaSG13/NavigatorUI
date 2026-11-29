@@ -11,7 +11,7 @@ NavigatorUI is a SwiftUI navigation library for iOS 16+, shipped as a Swift Pack
   - A navigator only touches its own stack. `present` from a covered stack presents on the topmost visible modal (`topmost`).
 - **NavigationQueue** (`Core/NavigationQueue.swift`): every public call is enqueued and runs one at a time. An operation reports completion when its transition ends. The queue is blocked until the root `StackController` has appeared (`viewDidAppear`), so calls made before the UI exists run later. A 2 s watchdog abandons an operation that never reports completion and reports a `.failure`.
 - **UIKit layer** (`UIKit/`):
-  - `StackController`: `UINavigationController` subclass. It is the navigation delegate (stack sync, custom transitions), the swipe-back gesture delegate (pop guards) and the presentation delegate (interactive sheet dismissal).
+  - `StackController`: `UINavigationController` subclass. It is the navigation delegate (stack sync, custom transitions), the swipe-back gesture delegate (pop guards, one guard answer per touch, also applied to the iOS 26+ full-width swipe) and the presentation delegate (interactive sheet dismissal).
   - `RouteHostingController`: one screen. Injects the navigator into the environment and exposes the screen's pop guard. Sets `navigationItem.backAction` so the system back button runs the guard.
   - `NavigationRoot`: the public SwiftUI entry point (`View` wrapping a `UIViewControllerRepresentable`). Also handles `onOpenURL` and universal links.
   - `NavigatorEnvironment.swift`: the `\.navigator` key (an inert navigator by default, so Previews do not crash) and the `.popGuard` modifier (a `PreferenceKey`).
@@ -29,6 +29,7 @@ Flow: call (`push`, `present`, `open`, ...) → `Navigator` enqueues → `...Now
 - `Example/`: runnable app project (see below), UI tests, and the project generator.
 - `docs/`: `ARCHITECTURE.md` (internals, mermaid flows) and `ROADMAP.md` (risks and plans).
 - `assets/`: README SVGs (banner and diagrams). CSS is embedded in each SVG; light/dark follows `prefers-color-scheme`.
+- `.github/workflows/ci.yml`: GitHub Actions, runs the package scheme and the Example app scheme on `macos-26`.
 
 ## Development Commands
 The package is iOS-only (UIKit), so plain `swift build` is not the right check.
@@ -76,14 +77,15 @@ swiftlint lint --quiet Sources Tests Example
 ## Testing & QA
 - **Headless limits.** A bare package test process has no window scene. There, even plain UIKit `present` never completes. Tests that present, dismiss or animate are marked `.requiresScene` and run only through the Example app scheme (`Harness.isHosted`). They are skipped, not failing, in the package scheme.
 - **Harness** attaches its window to the app's real `UIWindowScene` when hosted. A scene-less window in an app with scenes does not drive SwiftUI updates, so preferences (`popGuard`) never arrive.
-- **UI tests** (`Example/NavigatorUIExampleUITests`) cover what unit tests cannot: real back-button and swipe-back guarding, deep links, sheets and full-screen covers, the fade transition, `setStack`. In UI tests, `Toggle` elements span the full row, so tap their trailing edge, not the center.
-- Not yet covered by any test: interactive sheet swipe-dismiss `onDismiss`, `isDismissDisabled` / `onDismissAttempt`, `.crossDissolve`/`.flipHorizontal` covers, universal links, `NavigationRoot` environment decoration.
+- **UI tests** (`Example/NavigatorUIExampleUITests`) cover what unit tests cannot: real back-button and swipe-back guarding, deep links, sheets and full-screen covers (sheet swipe-dismiss `onDismiss`, `isDismissDisabled` / `onDismissAttempt`, cross-dissolve and flip covers), environment above `NavigationRoot`, the fade transition, `setStack`. Their extra entry points live on the Example's Lab screen. In UI tests, `Toggle` elements span the full row, so tap their trailing edge, not the center.
+- Not yet covered by any test: universal links, `NavigationRoot` environment decoration, the iOS 26+ full-width swipe-back (an XCUITest drag from mid-screen does not trigger it).
 
 ## Gotchas
 - Screens must not contain their own `NavigationStack`.
-- Environment objects set above `NavigationRoot` do not reach screens (UIKit hosting). They are injected with `NavigationRoot.decorateScreens`. [INFERENCE] This is based on how `UIHostingController` is known to behave; no test here asserts it.
+- Environment set above `NavigationRoot` reaches screens on the iOS 27 simulator (asserted by `testEnvironmentAboveNavigationRootReachesScreens`; earlier iOS versions not checked). `NavigationRoot.decorateScreens` injects per screen without relying on that.
+- A screen's pop guard runs at most once per attempt (`StackController.swipeAllowed()` caches one answer per touch); keep it that way when touching pop paths.
 - Screens are built once when pushed. State that must update later has to live in the screen (or be observed by it).
 - `setStack` and `.replaceStack` deep links bypass pop guards on purpose.
 - `NavigationTransition` animators are skipped for interactive swipe-back so the gesture keeps working.
 - Tabs, `NavigationSplitView`, popovers, alerts as routes, results returned from modals and state restoration are not implemented.
-- The repo has no CI and no version tags (README installs from `branch: "main"`).
+- CI: `.github/workflows/ci.yml`. Releases are SemVer tags without `v`; first tag `0.1.0`.

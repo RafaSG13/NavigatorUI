@@ -26,6 +26,7 @@ enum GuardedRoute: Route {
 @MainActor
 final class GuardSwitch {
     var allowsPop = true
+    var calls = 0
 }
 
 /// A real navigation tree in a real window, so UIKit behaves as it does in an app.
@@ -61,7 +62,10 @@ final class Harness {
         registry.register(ModalRoute.self) { Text(String(describing: $0)) }
         registry.register(LinkRoute.self) { Text(String(describing: $0)) }
         registry.register(GuardedRoute.self) { _ in
-            Text("guarded").popGuard { guardSwitch.allowsPop }
+            Text("guarded").popGuard {
+                guardSwitch.calls += 1
+                return guardSwitch.allowsPop
+            }
         }
 
         let navigator = Navigator()

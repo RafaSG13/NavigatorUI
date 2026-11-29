@@ -69,7 +69,7 @@ Swift Package Manager:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/RafaSG13/NavigatorUI.git", branch: "main")
+    .package(url: "https://github.com/RafaSG13/NavigatorUI.git", from: "0.1.0")
 ],
 targets: [
     .target(
@@ -79,9 +79,7 @@ targets: [
 ]
 ```
 
-In Xcode: **File ▸ Add Package Dependencies…**, paste `https://github.com/RafaSG13/NavigatorUI.git` and choose the rule **Branch: main**.
-
-No version tags exist yet; pinning to a version is on the [roadmap](docs/ROADMAP.md).
+In Xcode: **File ▸ Add Package Dependencies…**, paste `https://github.com/RafaSG13/NavigatorUI.git` and choose the rule **Up to Next Major Version** from `0.1.0`.
 
 ### Requirements
 
@@ -156,7 +154,7 @@ Every public call (`push`, `present`, `open`, ...) is enqueued and runs when the
 ### Rules
 
 - **Do not put a `NavigationStack` inside a screen.** `NavigationRoot` already provides the navigation controller.
-- **Environment objects above `NavigationRoot` do not reach screens**, because screens are hosted in UIKit. Inject them with `.decorateScreens { $0.environmentObject(store) }`. Dark mode, dynamic type and layout direction pass through UIKit normally.
+- **Environment set above `NavigationRoot` reaches screens** (UI-tested on the iOS 27 simulator; earlier iOS versions are not checked). To inject per screen instead, use `.decorateScreens { $0.environmentObject(store) }`. Dark mode, dynamic type and layout direction pass through UIKit normally.
 - **Screens are built once**, when pushed or presented. A screen that must react to later state owns or observes that state itself.
 - **Views outside a `NavigationRoot`** (previews) get an inert navigator. Calls are dropped and logged, never crash.
 
@@ -211,12 +209,15 @@ EditorView()
 |---|---|
 | Back button | Yes |
 | Swipe-back | Yes (the gesture does not start) |
+| Full-width swipe-back (iOS 26+) | Yes (the swipe is cancelled; no UI test yet) |
 | `pop`, `popToRoot`, `pop(to:)` | Yes, for every screen removed |
 | `dismiss()` with more than the root on the stack | Yes |
 | Any of the above with `force: true` | No |
 | `setStack`, `.replaceStack` deep links | No |
 | Closing a modal (`dismiss()` at its root, `dismissModal`, `dismissAll`) | No |
 | Swiping a sheet down | No; use `.sheet(isDismissDisabled: true, onDismissAttempt: { … })` |
+
+Each screen's guard runs at most once per attempt: one back-button tap, one swipe (edge, or full-width on iOS 26+), one programmatic call. Screens are asked top first and asking stops at the first refusal, so a guard that allowed may still see the pop refused by a screen below it.
 
 A refused pop emits `.popBlocked`.
 
@@ -422,7 +423,7 @@ case .failure(let message): line = "FAILURE \(message)"
 |---|---|
 | `init(navigator: Navigator? = nil, registry:, deepLinks: DeepLinkRouter? = nil, root: () -> Content)` | Root screen is a plain view (`@ViewBuilder`). |
 | `init(navigator:registry:deepLinks:root: R)` | Root screen is a registered route. |
-| `decorateScreens(_:)` | Wraps every screen; use it to inject environment objects. |
+| `decorateScreens(_:)` | Wraps every screen; use it for per-screen modifiers or explicit environment injection. |
 
 ### Routes and registry
 

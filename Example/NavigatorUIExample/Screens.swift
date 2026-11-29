@@ -18,6 +18,7 @@ struct HomeView: View {
                 Button("Editor (pushed, guarded back)") { navigator.push(AppRoute.editor) }
             }
             Section("Modals") {
+                Button("Lab (dismissal, covers, environment)") { navigator.push(AppRoute.lab) }
                 Button("Editor (sheet, medium + large)") {
                     navigator.present(AppRoute.editor, style: .sheet(detents: [.medium, .large], showsGrabber: true))
                 }
@@ -124,13 +125,46 @@ struct EditorView: View {
 
 struct FiltersView: View {
     @Environment(\.navigator) private var navigator
+    @EnvironmentObject private var log: EventLog
 
     var body: some View {
         VStack(spacing: 16) {
             Text("Filters").font(.title)
+            Text("Dismiss attempts: \(log.dismissAttempts)")
             Button("Done") { navigator.dismiss() }
         }
         .navigationTitle("Filters")
+    }
+}
+
+/// Modal dismissal callbacks, cover transition styles, and environment set above `NavigationRoot`.
+struct LabView: View {
+    @Environment(\.navigator) private var navigator
+    @Environment(\.outsideProbe) private var outsideProbe
+    @EnvironmentObject private var log: EventLog
+
+    var body: some View {
+        let log = log
+        VStack(spacing: 16) {
+            Button("Filters (sheet, reports onDismiss)") {
+                navigator.present(AppRoute.filters) { log.recordOnDismiss() }
+            }
+            Button("Filters (sheet, swipe-down blocked)") {
+                navigator.present(
+                    AppRoute.filters,
+                    style: .sheet(isDismissDisabled: true, onDismissAttempt: { log.recordDismissAttempt() })
+                )
+            }
+            Button("Onboarding (cross-dissolve cover)") {
+                navigator.present(AppRoute.onboarding, style: .fullScreen(transition: .crossDissolve))
+            }
+            Button("Onboarding (flip cover)") {
+                navigator.present(AppRoute.onboarding, style: .fullScreen(transition: .flipHorizontal))
+            }
+            Text("onDismiss calls: \(log.onDismissCalls)")
+            Text("Environment above root: \(outsideProbe)")
+        }
+        .navigationTitle("Lab")
     }
 }
 

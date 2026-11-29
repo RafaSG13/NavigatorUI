@@ -12,8 +12,9 @@ import UIKit
 /// Each stack is a `UINavigationController`. Screens must **not** contain their own `NavigationStack`.
 /// Use `.navigationTitle`, `.toolbar` and friends inside screens as usual.
 ///
-/// **Environment.** Screens are hosted in UIKit, so environment objects set *above* a
-/// `NavigationRoot` do not reach them. Inject them with ``decorateScreens(_:)``.
+/// **Environment.** Environment set *above* a `NavigationRoot` reaches its screens
+/// (verified by a UI test on the iOS 27 simulator; earlier iOS versions are not checked). To wrap every screen
+/// explicitly, or to be independent of that, use ``decorateScreens(_:)``.
 /// Trait-based values (dark mode, dynamic type, layout direction) propagate through UIKit as normal.
 public struct NavigationRoot: View {
     @StateObject private var navigator: Navigator
@@ -52,8 +53,8 @@ public struct NavigationRoot: View {
         self.rootContent = { .route(AnyRoute(route)) }
     }
 
-    /// Wraps every screen (root, pushed and modal) before it is shown. Use it to inject environment
-    /// objects and values that UIKit hosting does not inherit.
+    /// Wraps every screen (root, pushed and modal) before it is shown, inside its UIKit hosting controller.
+    /// Use it for per-screen modifiers, or to inject environment explicitly rather than relying on inheritance.
     ///
     /// ```swift
     /// NavigationRoot(registry: registry, root: AppRoute.home)

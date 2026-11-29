@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Package tests (headless)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcodebuild -version
+      - name: Test package scheme
+        run: |
+          xcodebuild -scheme NavigatorUI \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+            test | xcbeautify
+
+  example:
+    name: Example app (hosted unit tests + UI tests)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcodebuild -version
+      - name: Test Example scheme
+        run: |
+          xcodebuild -project Example/NavigatorUIExample.xcodeproj -scheme NavigatorUIExample \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+            -resultBundlePath TestResults.xcresult \
+            test | xcbeautify
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: example-test-results
+          path: TestResults.xcresult

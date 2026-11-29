@@ -9,6 +9,7 @@ enum AppRoute: Route {
     case editor
     case filters
     case onboarding
+    case lab
 }
 
 /// Everything the example registers with NavigatorUI, in one place.
@@ -25,6 +26,7 @@ enum AppNavigation {
             case .editor: EditorView()
             case .filters: FiltersView()
             case .onboarding: OnboardingView()
+            case .lab: LabView()
             }
         }
         return registry
